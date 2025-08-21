@@ -250,10 +250,6 @@ def restore_recovery_points(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating restore recovery point Spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     current_spec = get_recovery_point(module, recovery_points, ext_id)
 
     etag = get_etag(data=current_spec)
@@ -261,6 +257,11 @@ def restore_recovery_points(module, result):
         module.fail_json(
             msg="Failed to get etag for restoring recovery point", **result
         )
+
+    if module.check_mode:
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        result["changed"] = True
+        return
 
     kwargs = {"if_match": etag}
 

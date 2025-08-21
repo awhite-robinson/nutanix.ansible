@@ -261,9 +261,6 @@ def power_actions(module, state, result):
         if err:
             result["error"] = err
             module.fail_json(msg="Failed generating spec for guest reboot vm", **result)
-        if module.check_mode:
-            result["response"] = strip_internal_attributes(spec.to_dict())
-            return
 
     vm = get_vm(module, vmm, vm_ext_id)
     if (vm.power_state == "ON" and state == "power_on") or (
@@ -273,6 +270,12 @@ def power_actions(module, state, result):
         module.exit_json(msg="Nothing to change.", **result)
         return
     etag = get_etag(vm)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
+
     kwargs = {"if_match": etag}
     resp = None
     try:
@@ -307,7 +310,7 @@ def power_actions(module, state, result):
         raise_api_exception(
             module=module,
             exception=e,
-            msg="Failed to ${state} VM",
+            msg="Failed to{state} VM",
         )
 
     task_ext_id = resp.data.ext_id

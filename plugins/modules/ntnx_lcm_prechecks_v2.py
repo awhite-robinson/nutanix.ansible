@@ -241,6 +241,7 @@ def lcm_prechecks(module, api_instance, result):
         module.fail_json(msg="Failed generating create LCM prechecks Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 

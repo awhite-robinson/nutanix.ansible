@@ -184,6 +184,11 @@ def promote_protected_resource(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Resource with ext_id:{0} will be promoted.".format(ext_id)
+        return
+
     resp = None
     try:
         resp = protected_resource.promote_protected_resource(extId=ext_id)

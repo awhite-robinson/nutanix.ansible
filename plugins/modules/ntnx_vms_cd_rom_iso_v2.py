@@ -302,13 +302,14 @@ def insert_iso(module, vms, result):
         result["error"] = err
         module.fail_json(msg="Failed generating insert iso in cd rom spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     # get etag of vm current state
     vm = get_vm(module, vms, vm_ext_id)
     etag = get_etag(vm)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
 
     kwargs = {"if_match": etag}
     resp = None
@@ -342,16 +343,17 @@ def eject_iso(module, vms, result):
     ext_id = module.params["ext_id"]
     result["ext_id"] = ext_id
 
+    # get etag of vm current state
+    vm = get_vm(module, vms, vm_ext_id)
+    etag = get_etag(vm)
+
     if module.check_mode:
+        result["changed"] = True
         result["response"] = (
             "ISO will be ejected from CD ROM with external ID: {0}".format(ext_id)
         )
 
         return
-
-    # get etag of vm current state
-    vm = get_vm(module, vms, vm_ext_id)
-    etag = get_etag(vm)
 
     kwargs = {"if_match": etag}
     resp = None

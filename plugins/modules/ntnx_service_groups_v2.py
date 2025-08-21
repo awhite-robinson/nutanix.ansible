@@ -319,6 +319,7 @@ def create_service_group(module, result):
         module.fail_json(msg="Failed generating create service groups Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -370,14 +371,15 @@ def update_service_group(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating service_groups update spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     # check for idempotency
     if check_service_groups_idempotency(current_spec.to_dict(), update_spec.to_dict()):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.")
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        return
 
     strip_service_group_extra_attributes(update_spec)
 
@@ -410,10 +412,6 @@ def delete_service_group(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Service group with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     current_spec = get_service_group(module, service_groups, ext_id)
 
     etag = get_etag(data=current_spec)
@@ -421,6 +419,11 @@ def delete_service_group(module, result):
         return module.fail_json(
             "Unable to fetch etag for deleting service group", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Service group with ext_id:{0} will be deleted.".format(ext_id)
+        return
 
     kwargs = {"if_match": etag}
 

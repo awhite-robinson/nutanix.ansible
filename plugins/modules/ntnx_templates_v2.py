@@ -1576,6 +1576,7 @@ def create_template(module, result):
         module.fail_json(msg="Failed generating create templates Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = spec.to_dict()
         return
 
@@ -1606,6 +1607,12 @@ def create_template(module, result):
     result["changed"] = True
 
 
+
+def check_idempotency(current_spec, update_spec):
+    if current_spec != update_spec:
+        return False
+    return True
+
 def update_template(module, result):
     templates = get_templates_api_instance(module)
     ext_id = module.params.get("ext_id")
@@ -1628,7 +1635,13 @@ def update_template(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating templates update spec", **result)
 
+   # check for idempotency
+    if check_idempotency(current_spec, update_spec):
+        result["skipped"] = True
+        module.exit_json(msg="Nothing to change.", **result)
+
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -1659,15 +1672,16 @@ def delete_template(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Template with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     current_spec = get_template(module, templates, ext_id)
 
     etag = get_etag(data=current_spec)
     if not etag:
         return module.fail_json("Unable to fetch etag for deleting template", **result)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Template with ext_id:{0} will be deleted.".format(ext_id)
+        return
 
     kwargs = {"if_match": etag}
 

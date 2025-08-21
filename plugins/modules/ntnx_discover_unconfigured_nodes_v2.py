@@ -223,9 +223,6 @@ def discover_unconfigured_cluster_node(module, cluster_node_api, result):
             msg="Failed generating spec for discovering cluster nodes", **result
         )
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
     resp = None
     if module.params.get("cluster_ext_id"):
         cluster_ext_id = module.params.get("cluster_ext_id")
@@ -255,6 +252,12 @@ def discover_unconfigured_cluster_node(module, cluster_node_api, result):
             )
         cluster_ext_id = pc_cluster.data[0].ext_id
     result["cluster_ext_id"] = cluster_ext_id
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
+
     try:
         resp = cluster_node_api.discover_unconfigured_nodes(
             clusterExtId=cluster_ext_id, body=spec

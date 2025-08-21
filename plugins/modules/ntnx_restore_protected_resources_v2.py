@@ -187,8 +187,10 @@ def restore_protected_resource(module, result):
         module.fail_json(
             msg="Failed generating restore protected resource Spec", **result
         )
+
     if module.check_mode:
         result["response"] = strip_internal_attributes(spec.to_dict())
+        result["changed"] = True
         return
 
     resp = None

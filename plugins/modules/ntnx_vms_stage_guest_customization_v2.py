@@ -288,6 +288,7 @@ def stage_customize_guest(module, result):
         module.fail_json(msg=msg, **result)
 
     if module.check_mode:
+    result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 

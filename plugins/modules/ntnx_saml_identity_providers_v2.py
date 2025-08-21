@@ -318,6 +318,7 @@ def create_identity_provider(module, identity_providers, result):
         )
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -357,16 +358,17 @@ def update_identity_provider(module, identity_providers, result):
             msg="Failed generating identity providers update spec", **result
         )
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     # check for idempotency
     if check_identity_providers_idempotency(
         current_spec.to_dict(), update_spec.to_dict()
     ):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.", **result)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        return
 
     resp = None
     try:
@@ -388,12 +390,6 @@ def delete_identity_provider(module, identity_providers, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Identity provider with ext_id:{0} will be deleted.".format(
-            ext_id
-        )
-        return
-
     current_spec = get_identity_provider(module, identity_providers, ext_id=ext_id)
 
     etag = get_etag(data=current_spec)
@@ -401,6 +397,13 @@ def delete_identity_provider(module, identity_providers, result):
         return module.fail_json(
             "unable to fetch etag for deleting identity provider", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Identity provider with ext_id:{0} will be deleted.".format(
+            ext_id
+        )
+        return
 
     kwargs = {"if_match": etag}
 

@@ -200,13 +200,14 @@ def associate_categories(module, result):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     # get etag of vm current state
     vm = get_vm(module, vmm, vm_ext_id)
     etag = get_etag(vm)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
 
     kwargs = {"if_match": etag}
     resp = None
@@ -251,13 +252,15 @@ def disassociate_categories(module, result):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     # get etag of vm current state
     vm = get_vm(module, vmm, vm_ext_id)
     etag = get_etag(vm)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
+
 
     kwargs = {"if_match": etag}
     resp = None

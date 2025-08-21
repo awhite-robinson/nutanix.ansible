@@ -357,6 +357,7 @@ def create_user(module, users, result):
 
     if module.check_mode:
         result["response"] = strip_internal_attributes(spec.to_dict())
+        result["changed"] = True
         return
 
     resp = None
@@ -401,6 +402,7 @@ def update_user(module, users, result):
             module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 

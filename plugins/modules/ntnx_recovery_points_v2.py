@@ -334,6 +334,7 @@ def create_recovery_point(module, result):
         module.fail_json(msg="Failed generating create recovery point Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
     try:
@@ -383,10 +384,6 @@ def update_expiry_date_recovery_point(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating update recovery point Spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     old_expiration_time = old_spec.to_dict().get("expiration_time")
     new_expiration_time = module.params.get("expiration_time")
 
@@ -420,6 +417,11 @@ def update_expiry_date_recovery_point(module, result):
     expirationTimeSpec = data_protection_sdk.ExpirationTimeSpec()
     expirationTimeSpec.expiration_time = new_expiration_time
 
+    if module.check_mode:
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        result["changed"] = True
+        return
+
     resp = None
     try:
         resp = recovery_points.set_recovery_point_expiration_time(
@@ -448,15 +450,16 @@ def delete_recovery_point(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Recovery point with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     old_spec = get_recovery_point(module, recovery_points, ext_id)
 
     etag = get_etag(data=old_spec)
     if not etag:
         return module.fail_json("Unable to fetch etag for Deletion", **result)
+
+    if module.check_mode:
+        result["msg"] = "Recovery point with ext_id:{0} will be deleted.".format(ext_id)
+        result["changed"] = True
+        return
 
     kwargs = {"if_match": etag}
 

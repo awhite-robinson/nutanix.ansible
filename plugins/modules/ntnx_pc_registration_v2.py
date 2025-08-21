@@ -476,6 +476,7 @@ def register_pc(module, domain_manager, result):
         module.fail_json(msg="Failed generating PC registration Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 

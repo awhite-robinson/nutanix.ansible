@@ -399,15 +399,18 @@ def create_storage_container(module, storage_container_api, result):
             msg="Failed generating create storage container spec", **result
         )
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
     resp = None
     cluster_ext_id = module.params.get("cluster_ext_id")
     if not cluster_ext_id:
         return module.fail_json(
             "cluster_ext_id is required in case of creating storage container", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
+
     try:
         resp = storage_container_api.create_storage_container(
             body=spec, X_Cluster_Id=cluster_ext_id
@@ -459,10 +462,6 @@ def update_storage_container(module, storage_container_api, result):
     if hasattr(current_spec, "ext_id"):
         update_spec.ext_id = None
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     if check_idempotency(current_spec, update_spec):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.", **result)
@@ -473,6 +472,11 @@ def update_storage_container(module, storage_container_api, result):
         return module.fail_json(
             "unable to fetch etag for updating storage container", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        return
 
     kwargs = {"if_match": etag}
     try:
@@ -504,6 +508,7 @@ def delete_storage_container(module, storage_container_api, result):
     result["ext_id"] = ext_id
 
     if module.check_mode:
+        result["changed"] = True
         result["msg"] = "Storage container with ext_id:{0} will be deleted.".format(
             ext_id
         )

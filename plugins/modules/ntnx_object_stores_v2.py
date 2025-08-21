@@ -426,6 +426,7 @@ def create_object_store(module, object_stores_api, result):
         module.fail_json(msg="Failed generating object store create Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
     try:
@@ -453,6 +454,10 @@ def create_object_store(module, object_stores_api, result):
 
     result["changed"] = True
 
+def check_idempotency(current_spec, update_spec):
+    if current_spec != update_spec:
+        return False
+    return True
 
 def update_object_store(module, object_stores_api, result):
     """
@@ -476,6 +481,11 @@ def update_object_store(module, object_stores_api, result):
     if err:
         result["error"] = err
         module.fail_json(msg="Failed generating object store update Spec", **result)
+
+    # check for idempotency
+    if check_idempotency(current_spec, update_spec):
+        result["skipped"] = True
+        module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
         result["response"] = strip_internal_attributes(update_spec.to_dict())
@@ -515,10 +525,6 @@ def delete_object_store(module, object_stores_api, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Object store with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     current_spec = get_object_store(module, object_stores_api, ext_id)
 
     etag_value = get_etag(data=current_spec)
@@ -526,6 +532,12 @@ def delete_object_store(module, object_stores_api, result):
         return module.fail_json(
             "Unable to fetch etag for deleting Object Store", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Object store with ext_id:{0} will be deleted.".format(ext_id)
+        return
+
     kwargs = {"if_match": etag_value}
 
     resp = None

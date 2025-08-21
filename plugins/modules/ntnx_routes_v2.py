@@ -455,6 +455,7 @@ def create_route_table(module, route_api_instance, result):
         module.fail_json(msg="Failed generating create route spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -499,10 +500,6 @@ def update_route_table(module, route_api_instance, result):
         result["error"] = err
         module.fail_json(msg="Failed generating update route spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     # check for idempotency
     if check_idempotency(current_spec, update_spec):
         result["skipped"] = True
@@ -512,6 +509,11 @@ def update_route_table(module, route_api_instance, result):
     etag = get_etag(data=current_spec)
     if not etag:
         return module.fail_json("unable to fetch etag for updating route", **result)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        return
 
     kwargs = {"if_match": etag}
     try:
@@ -538,6 +540,7 @@ def delete_route_table(module, route_api_instance, result):
     result["route_table_ext_id"] = route_table_ext_id
 
     if module.check_mode:
+        result["changed"] = True
         result["msg"] = "Route table with ext_id:{0} will be deleted.".format(ext_id)
         return
 

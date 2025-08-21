@@ -247,6 +247,7 @@ def install_ngt(module, result):
         module.fail_json(msg="Failed generating create install Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -286,6 +287,12 @@ def uninstall_ngt(module, result):
         module.exit_json(msg="NGT is already not installed in the given vm", **result)
 
     etag = get_etag(status)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "NGT will be uninstalled from VM with ext_id:{0}".format(ext_id)
+        return
+
     kwargs = {"if_match": etag}
     resp = None
     try:

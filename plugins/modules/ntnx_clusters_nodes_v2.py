@@ -875,6 +875,7 @@ def add_cluster_node(module, cluster_node_api, result):
     cluster_ext_id = module.params.get("cluster_ext_id")
     result["cluster_ext_id"] = cluster_ext_id
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
     resp = None
@@ -910,6 +911,7 @@ def remove_cluster_node(module, cluster_node_api, result):
         )
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 

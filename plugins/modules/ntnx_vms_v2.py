@@ -1215,6 +1215,7 @@ def create_vm(module, result):
         module.fail_json(msg="Failed generating create vms spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -1270,6 +1271,7 @@ def update_vm(module, result):
         module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -1298,13 +1300,15 @@ def delete_vm(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "VM with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     vms = get_vm_api_instance(module)
     vm = get_vm(module, vms, ext_id)
     etag = get_etag(vm)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "VM with ext_id:{0} will be deleted.".format(ext_id)
+        return
+
     kwargs = {"if_match": etag}
     resp = None
     try:

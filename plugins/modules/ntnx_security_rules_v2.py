@@ -929,6 +929,7 @@ def create_network_security_policy(module, result):
         spec.state = module.params.get("policy_state")
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -1037,6 +1038,7 @@ def update_network_security_policy(module, result):
         module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -1070,12 +1072,6 @@ def delete_network_security_policy(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = (
-            "Network security policy with ext_id:{0} will be deleted.".format(ext_id)
-        )
-        return
-
     current_spec = get_network_security_policy(
         module, network_security_policies, ext_id=ext_id
     )
@@ -1085,6 +1081,13 @@ def delete_network_security_policy(module, result):
         return module.fail_json(
             "Unable to fetch etag for deleting network security policy", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = (
+            "Network security policy with ext_id:{0} will be deleted.".format(ext_id)
+        )
+        return
 
     kwargs = {"if_match": etag}
 

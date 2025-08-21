@@ -179,6 +179,7 @@ def upgrade_ngt(module, result):
         module.fail_json(msg="Failed generating create VM NGT upgrade Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 

@@ -296,7 +296,7 @@ def create_authorization_policy(module, result):
     default_spec = iam_sdk.AuthorizationPolicy()
     spec, err = sg.generate_spec(obj=default_spec)
 
-    # handling identities and entities spec creation separately as their dicts are to be passed in $reserved
+    # handling identities and entities spec creation separately as their dicts are to be passed inreserved
     identities = module.params.get("identities")
     if identities:
         spec.identities = create_identities_spec(identities)
@@ -311,6 +311,7 @@ def create_authorization_policy(module, result):
         )
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -353,7 +354,7 @@ def update_authorization_policy(module, result):
             msg="Failed generating authorization policy update spec", **result
         )
 
-    # handling identities and entities spec creation separately as their dicts are to be passed in $reserved
+    # handling identities and entities spec creation separately as their dicts are to be passed inreserved
     identities = module.params.get("identities")
     if identities:
         update_spec.identities = create_identities_spec(identities)
@@ -369,6 +370,7 @@ def update_authorization_policy(module, result):
         module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -400,6 +402,7 @@ def delete_authorization_policy(module, result):
     result["ext_id"] = ext_id
 
     if module.check_mode:
+        result["changed"] = True
         result["msg"] = "Authorization policy with ext_id:{0} will be deleted.".format(
             ext_id
         )

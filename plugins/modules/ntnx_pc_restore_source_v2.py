@@ -257,6 +257,7 @@ def create_restore_source(module, domain_manager_backups_api, result):
         module.fail_json(msg="Failed generating restore source spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -285,10 +286,6 @@ def delete_restore_source(module, domain_manager_backups_api, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Restore source with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     current_spec = get_restore_source(module, domain_manager_backups_api, ext_id)
 
     etag_value = get_etag(data=current_spec)
@@ -296,6 +293,12 @@ def delete_restore_source(module, domain_manager_backups_api, result):
         return module.fail_json(
             "Unable to fetch etag for Deleting Restore Source", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Restore source with ext_id:{0} will be deleted.".format(ext_id)
+        return
+
     resp = None
     try:
         resp = domain_manager_backups_api.delete_restore_source_by_id(

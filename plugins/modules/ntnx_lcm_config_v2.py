@@ -184,13 +184,15 @@ def update_lcm_config(module, api_instance, result):
         module.fail_json(
             msg="Failed creating query parameters for updating lcm config", **result
         )
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
 
     if check_lcm_config_idempotency(current_spec, update_spec):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.", **result)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        return
 
     resp = None
     try:

@@ -114,6 +114,7 @@ def revoke_user_api_key(module, users_api, result):
     result["ext_id"] = ext_id
 
     if module.check_mode:
+        result["changed"] = True
         result["msg"] = "API key with ext_id:{0} will be revoked.".format(ext_id)
         return
 

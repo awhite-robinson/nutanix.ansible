@@ -190,13 +190,14 @@ def revert_vm_from_recovery_point(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating spec for revert VM", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
     vm = get_vm(module, vms, ext_id)
     etag = get_etag(vm)
     if not etag:
         module.fail_json(msg="Failed to get etag for VM", **result)
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
     kwargs = {"if_match": etag}
     resp = None
     try:

@@ -380,6 +380,7 @@ def create_image(module, result):
         module.fail_json(msg="Failed generating create Image Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -432,6 +433,7 @@ def update_image(module, result):
         module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -461,10 +463,6 @@ def delete_image(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Image with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     current_spec = get_image(module, images, ext_id=ext_id)
 
     etag = get_etag(data=current_spec)
@@ -472,6 +470,11 @@ def delete_image(module, result):
         return module.fail_json("unable to fetch etag for deleting image", **result)
 
     kwargs = {"if_match": etag}
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Image with ext_id:{0} will be deleted.".format(ext_id)
+        return
 
     try:
         resp = images.delete_image_by_id(extId=ext_id, **kwargs)

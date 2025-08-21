@@ -182,15 +182,17 @@ def replicate_recovery_point_with_ext_id(module, result):
             msg="Failed generating replicate recovery point Spec", **result
         )
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
 
     current_spec = get_recovery_point(module, recovery_points, ext_id)
 
     etag = get_etag(data=current_spec)
     if not etag:
         module.fail_json(msg="Failed to get etag for recovery point", **result)
+
+    if module.check_mode:
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        result["changed"] = True
+        return
 
     kwargs = {"if_match": etag}
 

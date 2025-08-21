@@ -311,6 +311,7 @@ def create_policy(module, result):
         )
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -436,16 +437,17 @@ def update_policy(module, result):
             msg="Failed generating Image Placement Policy update spec", **result
         )
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     state_update_required = check_if_state_update_required(current_spec, update_spec)
     config_update_required = check_if_config_update_required(current_spec, update_spec)
 
     if not (config_update_required or state_update_required):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.", **result)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        return
 
     previous_task_ext_id = None
     if config_update_required:
@@ -477,6 +479,7 @@ def delete_policy(module, result):
     result["ext_id"] = ext_id
 
     if module.check_mode:
+        result["changed"] = True
         result["msg"] = "Policy with ext_id:{0} will be deleted.".format(ext_id)
         return
 

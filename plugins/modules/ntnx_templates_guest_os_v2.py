@@ -161,6 +161,7 @@ def initiate_guest_os_update(module, result):
         )
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         result["msg"] = "Guest OS update will be initiated"
         return
@@ -211,6 +212,7 @@ def complete_guest_os_update(module, result):
 
     if module.check_mode:
         result["response"] = strip_internal_attributes(spec.to_dict())
+        result["changed"] = True
         result["msg"] = "Guest OS update will be completed"
         return
 
@@ -248,6 +250,11 @@ def cancel_guest_os_update(module, result):
         return module.fail_json(
             "Unable to fetch etag for initiate guest os update", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Guest OS update will be cancelled"
+        return
 
     kwargs = {"if_match": etag}
 

@@ -299,6 +299,7 @@ def create_backup_target(module, domain_manager_backups_api, result):
         module.fail_json(msg="Failed generating backup target create Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
     domain_manager_ext_id = module.params.get("domain_manager_ext_id")
@@ -346,10 +347,6 @@ def update_backup_target(module, domain_manager_backups_api, result):
         result["error"] = err
         module.fail_json(msg="Failed generating update backup target spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     current_spec = get_backup_target(module, domain_manager_backups_api, ext_id)
     etag_value = get_etag(data=current_spec)
     if not etag_value:
@@ -373,6 +370,7 @@ def update_backup_target(module, domain_manager_backups_api, result):
             module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -404,10 +402,6 @@ def delete_backup_target(module, domain_manager_backups_api, result):
     domain_manager_ext_id = module.params.get("domain_manager_ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Backup target with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     current_spec = get_backup_target(module, domain_manager_backups_api, ext_id)
 
     etag_value = get_etag(data=current_spec)
@@ -415,6 +409,11 @@ def delete_backup_target(module, domain_manager_backups_api, result):
         return module.fail_json(
             "Unable to fetch etag for deleting Backing Target", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Backup target with ext_id:{0} will be deleted.".format(ext_id)
+        return
 
     resp = None
     try:

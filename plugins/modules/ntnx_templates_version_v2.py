@@ -167,6 +167,7 @@ def publish_template(module, result):
         )
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -199,12 +200,6 @@ def delete_template_version(module, result):
     result["template_ext_id"] = template_ext_id
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "Template version with ext_id:{0} will be deleted.".format(
-            ext_id
-        )
-        return
-
     current_spec = get_template(module, templates, template_ext_id)
 
     etag = get_etag(data=current_spec)
@@ -212,6 +207,13 @@ def delete_template_version(module, result):
         return module.fail_json(
             "Unable to fetch etag for deleting template version", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "Template version with ext_id:{0} will be deleted.".format(
+            ext_id
+        )
+        return
 
     kwargs = {"if_match": etag}
 

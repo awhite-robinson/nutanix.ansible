@@ -329,12 +329,14 @@ def attach_iscsi_client(module, result):
             msg="Failed generating attach ISCSI client to volume group spec", **result
         )
 
+    vg = get_volume_group(module, vgs, volume_group_ext_id)
+    etag = get_etag(vg)
+
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
-    vg = get_volume_group(module, vgs, volume_group_ext_id)
-    etag = get_etag(vg)
     kwargs = {"if_match": etag}
     resp = None
     try:
@@ -375,12 +377,14 @@ def detach_iscsi_client(module, result):
             msg="Failed generating detach ISCSI client to volume group spec", **result
         )
 
+    vg = get_volume_group(module, vgs, volume_group_ext_id)
+    etag = get_etag(vg)
+
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
-    vg = get_volume_group(module, vgs, volume_group_ext_id)
-    etag = get_etag(vg)
     kwargs = {"if_match": etag}
     resp = None
     try:

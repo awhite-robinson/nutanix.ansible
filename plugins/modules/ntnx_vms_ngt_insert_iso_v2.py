@@ -160,6 +160,7 @@ def insert_ngt_iso(module, result):
         module.fail_json(msg="Failed generating insert NGT iso spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 

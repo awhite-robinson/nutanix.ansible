@@ -203,6 +203,7 @@ def create_user_api_key(module, users_api, result):
         module.fail_json(msg="Failed generating create users api key", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -230,16 +231,17 @@ def delete_user_api_key(module, users_api, result):
     result["user_ext_id"] = user_ext_id
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "API key with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     old_spec = get_requested_key(module, users_api, ext_id, user_ext_id)
     etag = get_etag(data=old_spec)
     if not etag:
         return module.fail_json(
             "Unable to fetch etag for deleting user API key", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "API key with ext_id:{0} will be deleted.".format(ext_id)
+        return
 
     kwargs = {"if_match": etag}
     try:

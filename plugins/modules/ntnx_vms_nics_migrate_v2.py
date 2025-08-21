@@ -209,13 +209,14 @@ def migrate_nic(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating Migrate NIC spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     # get etag of nic current state
     nic = get_nic(module, api_instance=vms, ext_id=nic_ext_id, vm_ext_id=vm_ext_id)
     etag = get_etag(nic)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
 
     kwargs = {"if_match": etag}
     resp = None

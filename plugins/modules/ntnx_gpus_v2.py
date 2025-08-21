@@ -192,15 +192,18 @@ def attach_gpu(module, vms, result):
         result["error"] = err
         module.fail_json(msg="Failed generating attach GPU Spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
 
     vm = get_vm(module, vms, vm_ext_id)
     etag = get_etag(vm)
 
     kwargs = {"if_match": etag}
     resp = None
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
+
     try:
         resp = vms.create_gpu(vmExtId=vm_ext_id, body=spec, **kwargs)
     except Exception as e:
@@ -233,6 +236,11 @@ def detach_gpu(module, vms, result):
     if not etag:
         return module.fail_json("unable to fetch etag for detaching GPU", **result)
     kwargs = {"if_match": etag}
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(current_spec.to_dict())
+        return
 
     try:
         resp = vms.delete_gpu_by_id(vmExtId=vm_ext_id, extId=ext_id, **kwargs)

@@ -188,14 +188,15 @@ def unregister_cluster(module, domain_manager_api, result):
         result["error"] = err
         module.fail_json(msg="Failed generating unregistering cluster spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     current_spec = get_pc_config(module, domain_manager_api, pc_ext_id)
     etag_value = get_etag(data=current_spec)
     if not etag_value:
         module.fail_json(msg="Failed fetching etag to unregister.", **result)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
 
     resp = None
     try:

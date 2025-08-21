@@ -220,8 +220,16 @@ def create_certificate(module, object_stores_api, result):
             **result  # fmt: skip
         )
 
+    current_spec = get_object_store(module, object_stores_api, object_store_ext_id)
+    etag_value = get_etag(data=current_spec)
+    if not etag_value:
+        return module.fail_json(
+            "Unable to fetch etag for creating certificate", **result
+        )
+
     if module.check_mode:
         result["object_store_ext_id"] = object_store_ext_id
+        result["changed"] = True
         result["path"] = module.params.get("path")
         result["msg"] = (
             "New certificate will be created for the object store with ext_id:{0} using the certificate details file:{1}".format(
@@ -230,12 +238,6 @@ def create_certificate(module, object_stores_api, result):
         )
         return
 
-    current_spec = get_object_store(module, object_stores_api, object_store_ext_id)
-    etag_value = get_etag(data=current_spec)
-    if not etag_value:
-        return module.fail_json(
-            "Unable to fetch etag for creating certificate", **result
-        )
     kwargs = {"if_match": etag_value}
     try:
         resp = object_stores_api.create_certificate(

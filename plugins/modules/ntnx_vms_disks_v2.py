@@ -344,13 +344,14 @@ def create_disk(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating create vm disk Spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     # get etag of vm current state
     vm = get_vm(module, vmm, vm_ext_id)
     etag = get_etag(vm)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
 
     kwargs = {"if_match": etag}
     resp = None
@@ -428,6 +429,7 @@ def update_disk(module, result):
     elif data_source:
         update_spec.backing_info.disk_size_bytes = None
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -460,13 +462,15 @@ def delete_disk(module, result):
     result["vm_ext_id"] = vm_ext_id
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "VM Disk with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     vmm = get_vm_api_instance(module)
     disk = get_disk(module, vmm, ext_id, vm_ext_id=vm_ext_id)
     etag = get_etag(disk)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "VM Disk with ext_id:{0} will be deleted.".format(ext_id)
+        return
+
     kwargs = {"if_match": etag}
     resp = None
     try:

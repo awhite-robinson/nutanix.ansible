@@ -624,6 +624,7 @@ def create_protection_policy(module, protection_policies, result):
 
     if module.check_mode:
         result["response"] = strip_internal_attributes(spec.to_dict())
+        result["changed"] = True
         return
 
     resp = None
@@ -676,13 +677,14 @@ def update_protection_policy(module, protection_policies, result):
             msg="Failed generating update protection policy Spec", **result
         )
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     if check_for_idempotency(old_spec, update_spec):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.")
+
+    if module.check_mode:
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        result["changed"] = True
+        return
 
     kwargs = {"if_match": etag}
     resp = None
@@ -712,6 +714,7 @@ def delete_protection_policy(module, protection_policies, result):
     result["ext_id"] = ext_id
 
     if module.check_mode:
+        result["msg"] = "VM with ext_id:{0} will be deleted.".format(ext_id)
         result["msg"] = "Protection policy with ext_id:{0} will be deleted.".format(
             ext_id
         )

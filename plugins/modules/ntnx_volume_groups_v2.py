@@ -339,6 +339,7 @@ def create_vg(module, result):
         module.fail_json(msg="Failed generating create volume group spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -397,11 +398,13 @@ def update_vg(module, result):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.", **result)
 
+    etag = get_etag(current_spec)
+
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
-    etag = get_etag(current_spec)
     kwargs = {"if_match": etag}
     resp = None
     try:
@@ -428,13 +431,15 @@ def delete_vg(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "VG with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     vgs = get_vg_api_instance(module)
     vg = get_volume_group(module, vgs, ext_id)
     etag = get_etag(vg)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "VG with ext_id:{0} will be deleted.".format(ext_id)
+        return
+
     kwargs = {"if_match": etag}
     resp = None
     try:

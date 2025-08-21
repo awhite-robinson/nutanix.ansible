@@ -1080,6 +1080,7 @@ def create_cluster(module, result):
         module.fail_json(msg="Failed generating cluster create spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -1140,14 +1141,16 @@ def update_cluster(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating clusters update spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     if check_cluster_idempotency(current_spec, update_spec):
         result["skipped"] = True
         module.exit_json(msg="Nothing to change.", **result)
     resp = None
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        return
+
     try:
         resp = clusters.update_cluster_by_id(extId=ext_id, body=spec, **kwargs)
     except Exception as e:
@@ -1174,6 +1177,7 @@ def destroy_cluster(module, result):
     result["ext_id"] = ext_id
 
     if module.check_mode:
+        result["changed"] = True
         result["msg"] = "Cluster with external ID '{0}' will be deleted.".format(ext_id)
         return
 

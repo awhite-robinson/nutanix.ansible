@@ -740,6 +740,7 @@ def deploy_pc(module, result):
         module.fail_json(msg="Failed generating deploy prism central spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 

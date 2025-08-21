@@ -347,6 +347,7 @@ def create_directory_service(module, directory_services, result):
         )
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -387,10 +388,6 @@ def update_directory_service(module, directory_services, result):
             msg="Failed generating directory services update spec", **result
         )
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(update_spec.to_dict())
-        return
-
     # check for idempotency
     if not module.params.get("service_account", {}).get("password"):
         if check_directory_services_idempotency(
@@ -398,6 +395,10 @@ def update_directory_service(module, directory_services, result):
         ):
             result["skipped"] = True
             module.exit_json(msg="Nothing to change.", **result)
+
+    if module.check_mode:
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        return
 
     resp = None
     try:
@@ -420,6 +421,7 @@ def delete_directory_service(module, directory_services, result):
     current_spec = get_directory_service(module, directory_services, ext_id=ext_id)
 
     if module.check_mode:
+        result["changed"] = True
         result["msg"] = "Directory service with ext_id:{0} will be deleted.".format(
             ext_id
         )

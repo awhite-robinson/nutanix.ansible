@@ -846,6 +846,7 @@ def create_pbr(module, result):
         module.fail_json(msg="Failed generating create pbrs Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -906,6 +907,7 @@ def update_pbr(module, result):
         module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -936,15 +938,16 @@ def delete_pbr(module, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "PBR with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     current_spec = get_routing_policy(module, pbrs, ext_id=ext_id)
 
     etag = get_etag(data=current_spec)
     if not etag:
         return module.fail_json("unable to fetch etag for deleting pbr", **result)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "PBR with ext_id:{0} will be deleted.".format(ext_id)
+        return
 
     kwargs = {"if_match": etag}
 

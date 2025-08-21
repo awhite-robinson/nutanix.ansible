@@ -194,6 +194,7 @@ def create_user_group(module, user_groups, result):
         module.fail_json(msg="Failed generating create user groups spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -216,10 +217,6 @@ def delete_user_group(module, user_groups, result):
     ext_id = module.params.get("ext_id")
     result["ext_id"] = ext_id
 
-    if module.check_mode:
-        result["msg"] = "User group with ext_id:{0} will be deleted.".format(ext_id)
-        return
-
     current_spec = get_user_group(module, user_groups, ext_id)
 
     etag = get_etag(data=current_spec)
@@ -227,6 +224,11 @@ def delete_user_group(module, user_groups, result):
         return module.fail_json(
             "unable to fetch etag for deleting user groups", **result
         )
+
+    if module.check_mode:
+        result["changed"] = True
+        result["msg"] = "User group with ext_id:{0} will be deleted.".format(ext_id)
+        return
 
     kwargs = {"if_match": etag}
 

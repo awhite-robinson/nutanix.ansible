@@ -203,13 +203,14 @@ def assign_ip(module, result):
         result["error"] = err
         module.fail_json(msg="Failed generating assign IP to VM Spec", **result)
 
-    if module.check_mode:
-        result["response"] = strip_internal_attributes(spec.to_dict())
-        return
-
     # get etag of nic current state
     vm = get_nic(module, api_instance=vms, ext_id=nic_ext_id, vm_ext_id=vm_ext_id)
     etag = get_etag(vm)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = strip_internal_attributes(spec.to_dict())
+        return
 
     kwargs = {"if_match": etag}
     resp = None
@@ -241,12 +242,6 @@ def release_ip(module, result):
     result["vm_ext_id"] = vm_ext_id
     result["ext_id"] = nic_ext_id
 
-    if module.check_mode:
-        result["response"] = "Release IP address from NIC with external ID: {}".format(
-            nic_ext_id
-        )
-        return
-
     # get etag of nic current state
     nic = get_nic(module, api_instance=vms, ext_id=nic_ext_id, vm_ext_id=vm_ext_id)
 
@@ -259,6 +254,13 @@ def release_ip(module, result):
         )
 
     etag = get_etag(nic)
+
+    if module.check_mode:
+        result["changed"] = True
+        result["response"] = "Release IP address from NIC with external ID: {}".format(
+            nic_ext_id
+        )
+        return
 
     kwargs = {"if_match": etag}
     resp = None

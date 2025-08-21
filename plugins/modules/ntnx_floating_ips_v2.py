@@ -356,6 +356,7 @@ def create_floating_ip(module, result):
         module.fail_json(msg="Failed generating create floating_ips Spec", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(spec.to_dict())
         return
 
@@ -427,6 +428,7 @@ def update_floating_ip(module, result):
         module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
+        result["changed"] = True
         result["response"] = strip_internal_attributes(update_spec.to_dict())
         return
 
@@ -459,6 +461,7 @@ def delete_floating_ip(module, result):
     result["ext_id"] = ext_id
 
     if module.check_mode:
+        result["changed"] = True
         result["msg"] = "Floating IP with ext_id:{0} will be deleted.".format(ext_id)
         return
 
