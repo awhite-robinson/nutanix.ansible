@@ -702,7 +702,40 @@ def get_module_spec():
     return module_args
 
 
+
+def check_subnet_exists(module, result):
+    module.params['filter'] = f"name eq '{module.params['name']}'"
+    subnets = get_subnet_api_instance(module)
+    sg = SpecGenerator(module)
+    kwargs, err = sg.get_info_spec(attr=module.params, extra_params=["expand"])
+
+    if err:
+        result["error"] = err
+        module.fail_json(msg="Failed generating subnets info Spec", **result)
+
+    try:
+        resp = subnets.list_subnets(**kwargs)
+    except Exception as e:
+        if e["response"]["totalAvailableResults"] == 0:
+            return []
+        else:
+            raise_api_exception(
+                module=module,
+                exception=e,
+                msg="Api Exception raised while fetching subnets info",
+            )
+    if not resp or not resp.to_dict().get("data"):
+        result["response"] = []
+    else:
+        result["response"] = strip_internal_attributes(resp.to_dict()).get("data")
+    return result["response"]
+
 def create_subnet(module, result):
+
+    if len(check_subnet_exists(module, result)) > 0:
+        result["changed"] = False
+        module.exit_json(msg="Subnet exists", **result)
+
     subnets = get_subnet_api_instance(module)
 
     sg = SpecGenerator(module)
@@ -716,6 +749,7 @@ def create_subnet(module, result):
     if module.check_mode:
         result["response"] = strip_internal_attributes(spec.to_dict())
         result["changed"] = True
+        module.exit_json(**result)
         return
 
     resp = None
@@ -772,29 +806,31 @@ def update_subnet(module, result):
         module.exit_json(msg="Nothing to change.", **result)
 
     if module.check_mode:
-       result["response"] = strip_internal_attributes(update_spec.to_dict())
-       result["changed"] = True
-       return
+        result["response"] = strip_internal_attributes(update_spec.to_dict())
+        result["changed"] = True
+        return
 
     resp = None
     subnets = get_subnet_api_instance(module)
-    try:
-        resp = subnets.update_subnet_by_id(extId=ext_id, body=update_spec)
-    except Exception as e:
-        raise_api_exception(
-            module=module,
-            exception=e,
-            msg="Api Exception raised while updating subnet",
-        )
+    
+    if not module.check_mode:
+        try:
+            resp = subnets.update_subnet_by_id(extId=ext_id, body=update_spec)
+        except Exception as e:
+            raise_api_exception(
+                module=module,
+                exception=e,
+                msg="Api Exception raised while updating subnet",
+            )
 
-    task_ext_id = resp.data.ext_id
-    result["task_ext_id"] = task_ext_id
-    result["response"] = strip_internal_attributes(resp.data.to_dict())
+        task_ext_id = resp.data.ext_id
+        result["task_ext_id"] = task_ext_id
+        result["response"] = strip_internal_attributes(resp.data.to_dict())
 
-    if task_ext_id and module.params.get("wait"):
-        wait_for_completion(module, task_ext_id)
-        resp = get_subnet(module, subnets, ext_id)
-        result["response"] = strip_internal_attributes(resp.to_dict())
+        if task_ext_id and module.params.get("wait"):
+            wait_for_completion(module, task_ext_id)
+            resp = get_subnet(module, subnets, ext_id)
+            result["response"] = strip_internal_attributes(resp.to_dict())
 
     result["changed"] = True
 
